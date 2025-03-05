@@ -7,18 +7,27 @@
         $uname = $_POST['username'];
         $pass = $_POST['password'];
 
-        //check entered username and password is in db
-        $sql="select * from user where username = '$uname' AND password = '$pass'";
-        $result = $conn->query($sql);
+        // First, get the user by username only
+        $stmt = $conn->prepare("SELECT * FROM user WHERE username = ?");
+        $stmt->bind_param("s", $uname);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        
         if($result->num_rows > 0){
-            $_SESSION["uname"] = $uname;
+            $user = $result->fetch_assoc();
             
-            //redirect to index page with success=1
-           header("location: index.php?success=1");
-
-        }
-        else{
-            $er_invalid = "invalid username & password";
+            // Now verify the password using password_verify
+            if(password_verify($pass, $user['password'])) {
+                $_SESSION["uname"] = $uname;
+                
+                // Redirect to index page with success=1
+                header("location: index.php?success=1");
+                exit;
+            } else {
+                $er_invalid = "Invalid username or password";
+            }
+        } else {
+            $er_invalid = "Invalid username or password";
         }
     }
  ?>
@@ -204,7 +213,7 @@
     <!-- include footer -->
     <div class="row wd ">
             <div class="col-12 text-light text-center bg-black p-3">
-                Copyright &copy; 2020 | All rights reserved <br>
+                Copyright &copy; 2025 | All rights reserved <br>
                 Developed by Ashutosh Tiwari
             </div>
        </div> 
@@ -216,3 +225,4 @@
 
 </body>
 </html>
+

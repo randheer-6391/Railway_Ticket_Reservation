@@ -10,66 +10,86 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
     $fname = trim($_POST['fname']);
     $mname = trim($_POST['mname']);
     $lname = trim($_POST['lname']);
-    $gender = trim($_POST['gender']);
+    $gender = isset($_POST['gender']) ? trim($_POST['gender']) : '';
     $dob = trim($_POST['dob']);
     $email = trim($_POST['email']);
     $phno = trim($_POST['phno']);
 
-    $errors = [];
+    $errors = []; // Initialize errors array
+    $field_errors = []; // For specific field errors
 
     // Check required fields
-    if (empty($uname) || empty($pass1) || empty($pass2) || empty($secque) || empty($secans) || 
-        empty($fname) || empty($lname) || empty($gender) || empty($dob) || empty($email) || empty($phno)) {
-        $errors[] = "All fields are required.";
+    if (empty($uname)) {
+        $field_errors['username'] = "Username is required.";
     }
-
-    // Email validation
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $errors[] = "Invalid email format.";
+    
+    if (empty($pass1)) {
+        $field_errors['password1'] = "Password is required.";
+    } elseif (!preg_match("/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/", $pass1)) {
+        $field_errors['password1'] = "Password must contain at least one uppercase letter, one lowercase letter, one digit, one special character, and be at least 8 characters long.";
     }
-
-    // Phone number validation (must be exactly 10 digits)
-    if (!preg_match("/^[0-9]{10}$/", $phno)) {
-        $errors[] = "Phone number must be exactly 10 digits.";
+    
+    if (empty($pass2)) {
+        $field_errors['password2'] = "Please confirm your password.";
+    } elseif ($pass1 !== $pass2) {
+        $field_errors['password2'] = "Passwords do not match.";
     }
-
-    // Password validation
-    if ($pass1 !== $pass2) {
-        $errors[] = "Passwords do not match.";
+    
+    if (empty($secque) || $secque === "default") {
+        $field_errors['secque'] = "Please select a security question.";
     }
-
-    if (!preg_match("/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/", $pass1)) {
-        $errors[] = "Password must contain at least one uppercase letter, one lowercase letter, one digit, one special character, and be at least 8 characters long.";
+    
+    if (empty($secans)) {
+        $field_errors['secans'] = "Security answer is required.";
     }
-
-    // Name validation (only letters and spaces)
-    if (!preg_match("/^[a-zA-Z ]*$/", $fname)) {
-        $errors[] = "First name can only contain letters and spaces.";
+    
+    if (empty($fname)) {
+        $field_errors['fname'] = "First name is required.";
+    } elseif (!preg_match("/^[a-zA-Z ]*$/", $fname)) {
+        $field_errors['fname'] = "First name can only contain letters and spaces.";
     }
-
+    
     if (!empty($mname) && !preg_match("/^[a-zA-Z ]*$/", $mname)) {
-        $errors[] = "Middle name can only contain letters and spaces.";
+        $field_errors['mname'] = "Middle name can only contain letters and spaces.";
     }
-
-    if (!preg_match("/^[a-zA-Z ]*$/", $lname)) {
-        $errors[] = "Last name can only contain letters and spaces.";
+    
+    if (empty($lname)) {
+        $field_errors['lname'] = "Last name is required.";
+    } elseif (!preg_match("/^[a-zA-Z ]*$/", $lname)) {
+        $field_errors['lname'] = "Last name can only contain letters and spaces.";
     }
-
-    // Date of birth validation (user must be at least 18 years old)
-    $dobDate = DateTime::createFromFormat('Y-m-d', $dob);
-    $currentDate = new DateTime();
-    $age = $currentDate->diff($dobDate)->y;
-
-    if ($age < 18) {
-        $errors[] = "You must be at least 18 years old to register.";
+    
+    if (empty($gender)) {
+        $field_errors['gender'] = "Please select your gender.";
     }
-
-    // Display errors if found
-    if (!empty($errors)) {
-        foreach ($errors as $error) {
-            echo "<script>alert('$error');</script>";
-        }
+    
+    if (empty($dob)) {
+        $field_errors['dob'] = "Date of birth is required.";
     } else {
+        // Date of birth validation (user must be at least 18 years old)
+        $dobDate = DateTime::createFromFormat('Y-m-d', $dob);
+        $currentDate = new DateTime();
+        $age = $currentDate->diff($dobDate)->y;
+
+        if ($age < 18) {
+            $field_errors['dob'] = "You must be at least 18 years old to register.";
+        }
+    }
+    
+    if (empty($email)) {
+        $field_errors['email'] = "Email is required.";
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $field_errors['email'] = "Invalid email format.";
+    }
+    
+    if (empty($phno)) {
+        $field_errors['phno'] = "Phone number is required.";
+    } elseif (!preg_match("/^[0-9]{10}$/", $phno)) {
+        $field_errors['phno'] = "Phone number must be exactly 10 digits.";
+    }
+
+    // If no field errors, proceed with registration
+    if (empty($field_errors)) {
         // Check if username exists
         $stmt = $conn->prepare("SELECT * FROM user WHERE username = ?");
         $stmt->bind_param("s", $uname);
@@ -77,7 +97,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
         $result = $stmt->get_result();
         
         if ($result->num_rows > 0) {
-            echo "<script>alert('Username is already registered');</script>";
+            $field_errors['username'] = "Username is already registered";
         } else {
             // Secure password hashing
             $hashed_pass = password_hash($pass1, PASSWORD_BCRYPT);
@@ -91,9 +111,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
             $stmt->bind_param("sssssssssss", $uname, $hashed_pass, $fname, $mname, $lname, $gender, $dob, $email, $phno, $secque, $hashed_secans);
 
             if ($stmt->execute()) {
-                echo "<script>alert('Registration successful! Now, you can book your journey.');</script>";
+                $success_message = "Registration successful! Now, you can book your journey.";
             } else {
-                echo "<script>alert('Registration failed. Please try again.');</script>";
+                $errors[] = "Registration failed. Please try again.";
             }
         }
     }
@@ -140,10 +160,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
     <script src="asset/js/validation.js"></script>
 
     <style>
-
-        .bg-black{
-            background-color:black;
-        }
         .container{
             /*padding-top: 40px;*/
         }
@@ -155,8 +171,19 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
         }
         .error {
             color: red;
+            font-size: 12px;
+            display: block;
+            margin-top: 5px;
         }
-
+        .success-message {
+            color: green;
+            font-weight: bold;
+            padding: 10px;
+            margin: 10px 0;
+            background-color: #dff0d8;
+            border: 1px solid #d6e9c6;
+            border-radius: 4px;
+        }
     </style>
 
 </head>
@@ -166,7 +193,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
     <?php include('header.html') ?>
 
    <!-- light background color -->
-<form action="" name="regForm" onsubmit="return(validation());" method="post" class="bg-light">
+<form action="" name="regForm" id="regForm" method="post" class="bg-light">
 
     <!-- container -->
     <div class="container">
@@ -188,6 +215,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
                 <hr>     
             </div>
 
+            <?php if (isset($success_message)): ?>
+            <div class="col-12">
+                <div class="success-message text-center">
+                    <?php echo $success_message; ?>
+                </div>
+            </div>
+            <?php endif; ?>
+
     <!--  2nd row start -->
             <!-- username -->
             <div class="col-12 col-sm-6 col-md-3">
@@ -198,14 +233,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
 
             <div class="col-12 col-sm-6 col-md-3 ">
                 <div class="text-main input-group">
-                <input class="form-control" type="text" id="uname" name="username" value="<?php echo isset($uname) ? htmlspecialchars($uname) : ''; ?>">
-                <span class="error"><?php echo isset($errors['username']) ? $errors['username'] : ''; ?></span>
-
+                    <input class="form-control" type="text" id="uname" name="username" value="<?php echo isset($uname) ? htmlspecialchars($uname) : ''; ?>">
                 </div>
                 <!-- error code -->
-                <div class="text-red">
-                    <span id="er_uname"><?php if(isset($err_uname)){ echo "$err_uname"; } ?></span>
-                </div>
+                <span id="er_uname" class="error"><?php echo isset($field_errors['username']) ? $field_errors['username'] : ''; ?></span>
             </div> <!-- username ends -->
 
             <!-- password -->
@@ -217,14 +248,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
 
             <div class="col-12 col-sm-6 col-md-3">
                 <div class="text-main input-group">
-                <input class="form-control" type="password" id="pass1" name="password1">
-                <span class="error"><?php echo isset($errors['password1']) ? $errors['password1'] : ''; ?></span>
-
+                    <input class="form-control" type="password" id="pass1" name="password1">
                 </div>
                 <!-- er_pass1 code -->
-                <div  class="text-red">
-                    <span id="er_pass1"></span>
-                </div>
+                <span id="er_pass1" class="error"><?php echo isset($field_errors['password1']) ? $field_errors['password1'] : ''; ?></span>
             </div> <!-- password ends --> 
     <!-- 2nd row ends -->
 
@@ -243,14 +270,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
 
             <div class="col-12 col-sm-6 col-md-3">
                 <div class="text-main input-group">
-                <input class="form-control" type="password" id="pass2" name="password2">
-                <span class="error"><?php echo isset($errors['password2']) ? $errors['password2'] : ''; ?></span>
-
+                    <input class="form-control" type="password" id="pass2" name="password2">
                 </div>
                 <!-- er_pass2 code -->
-                <div  class="text-red">
-                    <span id="er_pass2"></span>
-                </div>
+                <span id="er_pass2" class="error"><?php echo isset($field_errors['password2']) ? $field_errors['password2'] : ''; ?></span>
             </div> <!-- password ends --> 
 
     <!--3rd row ends -->
@@ -272,16 +295,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
                 <div class="text-main input-group">
                     <select class="custom-select" id="secQue" name="secque">
                         <option class="" value="default">Select Security Question</option>
-                        <option class="" value="1">first mobile no</option>
-                        <option class="" value="2">your pet name</option>
-                        <option class="" value="3">your nick name</option>
-                        <option class="" value="4">your favourite teacher name</option>
+                        <option class="" value="1" <?php echo (isset($secque) && $secque == '1') ? 'selected' : ''; ?>>first mobile no</option>
+                        <option class="" value="2" <?php echo (isset($secque) && $secque == '2') ? 'selected' : ''; ?>>your pet name</option>
+                        <option class="" value="3" <?php echo (isset($secque) && $secque == '3') ? 'selected' : ''; ?>>your nick name</option>
+                        <option class="" value="4" <?php echo (isset($secque) && $secque == '4') ? 'selected' : ''; ?>>your favourite teacher name</option>
                     </select>
                 </div>
                 <!-- er_secque code -->
-                <div  class="text-red">
-                    <span id="er_secque"></span>
-                </div>
+                <span id="er_secque" class="error"><?php echo isset($field_errors['secque']) ? $field_errors['secque'] : ''; ?></span>
             </div> <!-- security question ends -->
 
             <!-- security answare -->
@@ -293,12 +314,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
 
             <div class="col-12 col-sm-6 col-md-3">
                 <div class="text-main input-group">
-                    <input class="form-control" type="text" id="secAns" name="secans">
+                    <input class="form-control" type="text" id="secAns" name="secans" value="<?php echo isset($secans) ? htmlspecialchars($secans) : ''; ?>">
                 </div>
                 <!-- er_secans code -->
-                <div class="text-red">
-                    <span id="er_secans"></span>
-                </div>
+                <span id="er_secans" class="error"><?php echo isset($field_errors['secans']) ? $field_errors['secans'] : ''; ?></span>
             </div> <!-- security answare ends --> 
     <!-- 4th row ends -->
 
@@ -319,35 +338,23 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
             <!-- input field of names -->
             <div class="col-12 col-sm-3 col-md-3 ">
                 <div class="text-main input-group">
-                <input type="text" id="fn" name="fname" oninput="validateName('fn', 'fname-error')" placeholder="First Name" class="form-control">
-                <span id="fname-error" class="error"></span>
+                    <input type="text" id="fn" name="fname" value="<?php echo isset($fname) ? htmlspecialchars($fname) : ''; ?>" placeholder="First Name" class="form-control">
                 </div>
-                <!-- er_fname code -->
-                <div  class="text-red">
-                    <span id="er_fname"></span>
-                </div>
+                <span id="fname-error" class="error"><?php echo isset($field_errors['fname']) ? $field_errors['fname'] : ''; ?></span>
             </div> 
 
             <div class="col-12 col-sm-3 col-md-3 ">
                 <div class="text-main input-group">
-                <input type="text" id="mn" name="mname" oninput="validateName('mn', 'mname-error')" placeholder="Middle Name" class="form-control">
-                <span id="mname-error" class="error"></span>
+                    <input type="text" id="mn" name="mname" value="<?php echo isset($mname) ? htmlspecialchars($mname) : ''; ?>" placeholder="Middle Name" class="form-control">
                 </div>
-                <!-- er_fname code -->
-                <div  class="text-red">
-                    <span id="er_mname"></span>
-                </div>
+                <span id="mname-error" class="error"><?php echo isset($field_errors['mname']) ? $field_errors['mname'] : ''; ?></span>
             </div> 
 
             <div class="col-12 col-sm-3 col-md-3 ">
                 <div class="text-main input-group">
-                <input type="text" id="ln" name="lname" oninput="validateName('ln', 'lname-error')"placeholder="Last Name" class="form-control">
-                <span id="lname-error" class="error"></span>
+                    <input type="text" id="ln" name="lname" value="<?php echo isset($lname) ? htmlspecialchars($lname) : ''; ?>" placeholder="Last Name" class="form-control">
                 </div>
-                <!-- er_fname code -->
-                <div  class="text-red">
-                    <span id="er_lname"></span>
-                </div>
+                <span id="lname-error" class="error"><?php echo isset($field_errors['lname']) ? $field_errors['lname'] : ''; ?></span>
             </div>  <!-- input field ends -->
     <!-- 5th row ends -->
 
@@ -365,31 +372,30 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
             <!-- male -->
             <div class="col-6 col-sm-2">
                 <div class="text-main input-group">
-                    <input class="" type="radio" name="gender" value="M" required>
+                    <input class="" type="radio" name="gender" value="M" <?php echo (isset($gender) && $gender == 'M') ? 'checked' : ''; ?>>
                     <span class="text-main">&nbsp;&nbsp;Male</span>
-                </div>
-
-                <!-- error code -->
-                <div  class="text-red">
-                    <span id="er_gender"></span>
                 </div>
             </div>
 
             <!-- female -->
             <div class="col-6 col-sm-2">
                 <div class="text-main input-group">
-                    <input class="" type="radio" name="gender" value="F" required>
+                    <input class="" type="radio" name="gender" value="F" <?php echo (isset($gender) && $gender == 'F') ? 'checked' : ''; ?>>
                     <span class="text-main">&nbsp;&nbsp;Female</span>
                 </div>
             </div>
             <div class="col-12 col-sm-4">
                 <div class="text-main input-group">
-                    <input class="" type="radio" name="gender" value="O" required>
+                    <input class="" type="radio" name="gender" value="O" <?php echo (isset($gender) && $gender == 'O') ? 'checked' : ''; ?>>
                     <span class="text-main">&nbsp;&nbsp;Other</span>
                 </div>
             </div>
             <!-- input field ends -->
             
+            <!-- error code -->
+            <div class="col-12">
+                <span id="er_gender" class="error"><?php echo isset($field_errors['gender']) ? $field_errors['gender'] : ''; ?></span>
+            </div>
 
     <!-- 6th row ends -->
 
@@ -407,15 +413,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
             <!-- input tag -->
             <div class="col-12 col-sm-3">
                 <div class="text-main input-group">
-                <input class="form-control" type="date" id="dob" name="dob" value="<?php echo isset($dob) ? htmlspecialchars($dob) : ''; ?>">
-                <span class="error"><?php echo isset($errors['dob']) ? $errors['dob'] : ''; ?></span>
-
+                    <input class="form-control" type="date" id="dob" name="dob" value="<?php echo isset($dob) ? htmlspecialchars($dob) : ''; ?>">
                 </div>
-
                 <!-- error code -->
-                <div  class="text-red">
-                    <span id="er_dob"></span>
-                </div>
+                <span id="er_dob" class="error"><?php echo isset($field_errors['dob']) ? $field_errors['dob'] : ''; ?></span>
             </div>
     <!-- 7th row ends -->
 
@@ -433,15 +434,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
             <!-- email input-->
             <div class="col-12 col-sm-6 col-md-3">
                 <div class="text-main input-group">
-                <input class="form-control" type="email" id="email" name="email" value="<?php echo isset($email) ? htmlspecialchars($email) : ''; ?>">
-                <span class="error"><?php echo isset($errors['email']) ? $errors['email'] : ''; ?></span>
-
+                    <input class="form-control" type="email" id="email" name="email" value="<?php echo isset($email) ? htmlspecialchars($email) : ''; ?>">
                 </div>
-
                 <!-- error code -->
-                <div  class="text-red">
-                    <span id="er_email"></span>
-                </div>
+                <span id="er_email" class="error"><?php echo isset($field_errors['email']) ? $field_errors['email'] : ''; ?></span>
             </div>
 
             <!-- phone number -->
@@ -455,18 +451,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
             <div class="col-12 col-sm-6 col-md-3">
                 <!-- 91 label -->
                 <div class="text-main input-group">
-                <div class="input-group-prepend">
-                    <span class="input-group-text alert-dark text-dark">+91</span>
+                    <div class="input-group-prepend">
+                        <span class="input-group-text alert-dark text-dark">+91</span>
+                    </div>
+                    <input class="form-control" type="text" id="phno" name="phno" value="<?php echo isset($phno) ? htmlspecialchars($phno) : ''; ?>">
                 </div>
-                <input class="form-control" type="text" id="phno" name="phno" value="<?php echo isset($phno) ? htmlspecialchars($phno) : ''; ?>">
-                <span class="error"><?php echo isset($errors['phno']) ? $errors['phno'] : ''; ?></span>
-
-                </div>
-
                 <!-- error code -->
-                <div  class="text-red">
-                    <span id="er_phno"></span>
-                </div>
+                <span id="er_phno" class="error"><?php echo isset($field_errors['phno']) ? $field_errors['phno'] : ''; ?></span>
             </div>
     <!-- 8th row ends -->
 
@@ -499,105 +490,218 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
     <!-- Footer -->
     <?php include('footer.html') ?>
         <script>
-            function validateName(fieldId, errorId) {
-                let nameInput = document.getElementById(fieldId);
-                let errorSpan = document.getElementById(errorId);
-                let nameRegex = /^[a-zA-Z ]+$/;
-
-                if (nameInput.value.trim() === "") {
-                    errorSpan.textContent = "This field is required.";
-                } else if (!nameRegex.test(nameInput.value)) {
-                    errorSpan.textContent = "Only letters and spaces are allowed.";
-                } else {
-                    errorSpan.textContent = ""; // Clear error if valid
-                }
-            }
-
-            function validation() {
-                validateName('fn', 'fname-error');
-                validateName('mn', 'mname-error');
-                validateName('ln', 'lname-error');
-
-                // Check if any error exists before submitting
-                let errors = document.querySelectorAll('.error');
-                for (let error of errors) {
-                    if (error.textContent !== "") {
-                        return false; // Prevent form submission
+            document.addEventListener("DOMContentLoaded", function() {
+                // Real-time validation for all fields
+                
+                // Username validation
+                document.getElementById("uname").addEventListener("input", function() {
+                    let uname = this.value.trim();
+                    let errorSpan = document.getElementById("er_uname");
+                    
+                    if (uname === "") {
+                        errorSpan.textContent = "Username is required.";
+                    } else if (uname.length < 3) {
+                        errorSpan.textContent = "Username must be at least 3 characters.";
+                    } else {
+                        errorSpan.textContent = "";
+                    }
+                });
+                
+                // Password validation
+                document.getElementById("pass1").addEventListener("input", function() {
+                    let pass1 = this.value.trim();
+                    let errorSpan = document.getElementById("er_pass1");
+                    
+                    if (pass1 === "") {
+                        errorSpan.textContent = "Password is required.";
+                    } else if (!/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(pass1)) {
+                        errorSpan.textContent = "Password must have at least 8 characters, 1 uppercase, 1 lowercase, 1 number, and 1 special character.";
+                    } else {
+                        errorSpan.textContent = "";
+                    }
+                    
+                    // Also check confirm password if it has a value
+                    let pass2 = document.getElementById("pass2").value.trim();
+                    let errorSpan2 = document.getElementById("er_pass2");
+                    
+                    if (pass2 !== "" && pass1 !== pass2) {
+                        errorSpan2.textContent = "Passwords do not match.";
+                    } else if (pass2 !== "") {
+                        errorSpan2.textContent = "";
+                    }
+                });
+                
+                // Confirm password validation
+                document.getElementById("pass2").addEventListener("input", function() {
+                    let pass2 = this.value.trim();
+                    let pass1 = document.getElementById("pass1").value.trim();
+                    let errorSpan = document.getElementById("er_pass2");
+                    
+                    if (pass2 === "") {
+                        errorSpan.textContent = "Please confirm your password.";
+                    } else if (pass1 !== pass2) {
+                        errorSpan.textContent = "Passwords do not match.";
+                    } else {
+                        errorSpan.textContent = "";
+                    }
+                });
+                
+                // Security question validation
+                document.getElementById("secQue").addEventListener("change", function() {
+                    let secQue = this.value;
+                    let errorSpan = document.getElementById("er_secque");
+                    
+                    if (secQue === "default") {
+                        errorSpan.textContent = "Please select a security question.";
+                    } else {
+                        errorSpan.textContent = "";
+                    }
+                });
+                
+                // Security answer validation
+                document.getElementById("secAns").addEventListener("input", function() {
+                    let secAns = this.value.trim();
+                    let errorSpan = document.getElementById("er_secans");
+                    
+                    if (secAns === "") {
+                        errorSpan.textContent = "Security answer is required.";
+                    } else {
+                        errorSpan.textContent = "";
+                    }
+                });
+                
+                // First name validation
+                document.getElementById("fn").addEventListener("input", function() {
+                    validateName('fn', 'fname-error');
+                });
+                
+                // Middle name validation
+                document.getElementById("mn").addEventListener("input", function() {
+                    validateName('mn', 'mname-error');
+                });
+                
+                // Last name validation
+                document.getElementById("ln").addEventListener("input", function() {
+                    validateName('ln', 'lname-error');
+                });
+                
+                // Gender validation
+                document.querySelectorAll('input[name="gender"]').forEach(function(radio) {
+                    radio.addEventListener("change", function() {
+                        document.getElementById("er_gender").textContent = "";
+                    });
+                });
+                
+                // Date of birth validation
+                document.getElementById("dob").addEventListener("change", function() {
+                    let dob = this.value;
+                    let errorSpan = document.getElementById("er_dob");
+                    
+                    if (dob === "") {
+                        errorSpan.textContent = "Date of birth is required.";
+                    } else {
+                        // Check if user is at least 18 years old
+                        let dobDate = new Date(dob);
+                        let currentDate = new Date();
+                        let age = currentDate.getFullYear() - dobDate.getFullYear();
+                        
+                        // Adjust age if birthday hasn't occurred yet this year
+                        if (currentDate.getMonth() < dobDate.getMonth() || 
+                            (currentDate.getMonth() === dobDate.getMonth() && currentDate.getDate() < dobDate.getDate())) {
+                            age--;
+                        }
+                        
+                        if (age < 18) {
+                            errorSpan.textContent = "You must be at least 18 years old to register.";
+                        } else {
+                            errorSpan.textContent = "";
+                        }
+                    }
+                });
+                
+                // Email validation
+                document.getElementById("email").addEventListener("input", function() {
+                    let email = this.value.trim();
+                    let errorSpan = document.getElementById("er_email");
+                    
+                    if (email === "") {
+                        errorSpan.textContent = "Email is required.";
+                    } else if (!/^\S+@\S+\.\S+$/.test(email)) {
+                        errorSpan.textContent = "Invalid email format.";
+                    } else {
+                        errorSpan.textContent = "";
+                    }
+                });
+                
+                // Phone number validation
+                document.getElementById("phno").addEventListener("input", function() {
+                    let phno = this.value.trim();
+                    let errorSpan = document.getElementById("er_phno");
+                    
+                    if (phno === "") {
+                        errorSpan.textContent = "Phone number is required.";
+                    } else if (!/^\d{10}$/.test(phno)) {
+                        errorSpan.textContent = "Phone number must be exactly 10 digits.";
+                    } else {
+                        errorSpan.textContent = "";
+                    }
+                });
+                
+                // Name validation function
+                function validateName(fieldId, errorId) {
+                    let nameInput = document.getElementById(fieldId);
+                    let errorSpan = document.getElementById(errorId);
+                    let nameRegex = /^[a-zA-Z ]+$/;
+                    
+                    if (nameInput.value.trim() === "") {
+                        errorSpan.textContent = "This field is required.";
+                    } else if (!nameRegex.test(nameInput.value)) {
+                        errorSpan.textContent = "Only letters are allowed.";
+                    } else {
+                        errorSpan.textContent = ""; // Clear error if valid
                     }
                 }
-
-                return true;
-            }
-
-            document.addEventListener("DOMContentLoaded", function() {
-    document.getElementById("regForm").addEventListener("submit", function(event) {
-        let isValid = true;
-
-        // Clear previous errors
-        document.querySelectorAll(".error").forEach(e => e.innerText = "");
-
-        // Username Validation
-        let uname = document.getElementById("uname").value.trim();
-        if (uname === "") {
-            document.getElementById("er_uname").innerText = "Username is required.";
-            isValid = false;
-        }
-
-        // Password Validation
-        let pass1 = document.getElementById("pass1").value.trim();
-        let pass2 = document.getElementById("pass2").value.trim();
-        if (pass1 === "") {
-            document.getElementById("er_pass1").innerText = "Password is required.";
-            isValid = false;
-        } else if (!/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(pass1)) {
-            document.getElementById("er_pass1").innerText = "Password must have at least 8 characters, 1 uppercase, 1 lowercase, 1 number, and 1 special character.";
-            isValid = false;
-        }
-
-        if (pass1 !== pass2) {
-            document.getElementById("er_pass2").innerText = "Passwords do not match.";
-            isValid = false;
-        }
-
-        // Email Validation
-        let email = document.getElementById("email").value.trim();
-        if (email === "") {
-            document.getElementById("er_email").innerText = "Email is required.";
-            isValid = false;
-        } else if (!/^\S+@\S+\.\S+$/.test(email)) {
-            document.getElementById("er_email").innerText = "Invalid email format.";
-            isValid = false;
-        }
-
-        // Phone Number Validation
-        let phno = document.getElementById("phno").value.trim();
-        if (phno === "" || !/^\d{10}$/.test(phno)) {
-            document.getElementById("er_phno").innerText = "Phone number must be exactly 10 digits.";
-            isValid = false;
-        }
-
-        // Date of Birth Validation
-        let dob = document.getElementById("dob").value;
-        if (dob === "") {
-            document.getElementById("er_dob").innerText = "Date of Birth is required.";
-            isValid = false;
-        }
-
-        if (!isValid) {
-            event.preventDefault(); // Prevent form submission if validation fails
-        }
-    });
-});
-
-
-</script>
+                
+                // Form submission validation
+                document.getElementById("regForm").addEventListener("submit", function(event) {
+                    let isValid = true;
+                    
+                    // Trigger validation for all fields
+                    document.getElementById("uname").dispatchEvent(new Event('input'));
+                    document.getElementById("pass1").dispatchEvent(new Event('input'));
+                    document.getElementById("pass2").dispatchEvent(new Event('input'));
+                    document.getElementById("secQue").dispatchEvent(new Event('change'));
+                    document.getElementById("secAns").dispatchEvent(new Event('input'));
+                    validateName('fn', 'fname-error');
+                    validateName('mn', 'mname-error');
+                    validateName('ln', 'lname-error');
+                    document.getElementById("dob").dispatchEvent(new Event('change'));
+                    document.getElementById("email").dispatchEvent(new Event('input'));
+                    document.getElementById("phno").dispatchEvent(new Event('input'));
+                    
+                    // Check gender
+                    let gender = document.querySelector('input[name="gender"]:checked');
+                    if (!gender) {
+                        document.getElementById("er_gender").textContent = "Please select your gender.";
+                        isValid = false;
+                    }
+                    
+                    // Check if any error exists before submitting
+                    let errors = document.querySelectorAll('.error');
+                    for (let error of errors) {
+                        if (error.textContent !== "") {
+                            isValid = false;
+                            break;
+                        }
+                    }
+                    
+                    if (!isValid) {
+                        event.preventDefault(); // Prevent form submission if validation fails
+                    }
+                });
+            });
+        </script>
 	
 </body>
 </html>
 
-
-
-
-<?php  
-  
-?>
