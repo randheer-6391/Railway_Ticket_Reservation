@@ -1,6 +1,6 @@
 <?php
 // Railway API Configuration
-define('RAILWAY_API_KEY', 'YOUR_RAILWAY_API_KEY_HERE'); // Replace with actual API key
+define('RAILWAY_API_KEY', getenv('RAILWAY_API_KEY') ?: 'YOUR_RAILWAY_API_KEY_HERE');
 define('RAILWAY_API_BASE_URL', 'https://api.railwayapi.com/v2/');
 
 // Alternative free APIs for live train status

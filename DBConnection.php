@@ -1,19 +1,18 @@
-<?php 
+<?php
 
-// creating connection with db
-	$servername = "localhost";
-	$username = "root";
-	$password = "";
-	$dbname = "traindb";
+// Use deployment env vars on Vercel, with local defaults for XAMPP/dev.
+$servername = getenv('MYSQLHOST') ?: getenv('DB_HOST') ?: 'localhost';
+$username = getenv('MYSQLUSER') ?: getenv('DB_USER') ?: 'root';
+$password = getenv('MYSQLPASSWORD') ?: getenv('DB_PASSWORD') ?: '';
+$dbname = getenv('MYSQLDATABASE') ?: getenv('DB_NAME') ?: 'traindb';
+$port = (int) (getenv('MYSQLPORT') ?: getenv('DB_PORT') ?: 3306);
 
-	// Create connection
-	$conn = new mysqli($servername, $username, $password, $dbname);
-	// Check connection
-	if ($conn->connect_error) {
-	    die("Connection failed: " . $conn->connect_error);
-	}
-	// else{
-	// 	echo "<script>alert('Conection Successfull');</script>";
-	// }
+$conn = @new mysqli($servername, $username, $password, $dbname, $port);
 
- ?>
+if ($conn->connect_error) {
+    http_response_code(500);
+    die('Database connection failed. Check your Vercel environment variables.');
+}
+
+$conn->set_charset('utf8mb4');
+?>
