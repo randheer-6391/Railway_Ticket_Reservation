@@ -70,7 +70,7 @@ CREATE TABLE `contact` (
 
 INSERT INTO `contact` (`id`, `name`, `email`, `message`) VALUES
 (1, 'Akshay', 'akshay12@gmail.com', 'Booking tickets by using this site is very good'),
-(2, 'ashutosh tiwari', 'ashutoshtiwari110504@gmail.com', 'easy booking system\r\n');
+(2, 'Randheer Vishwakarma', 'randheer6391@gmail.com', 'easy booking system\r\n');
 
 -- --------------------------------------------------------
 
@@ -92,31 +92,7 @@ CREATE TABLE `passanger` (
 --
 
 INSERT INTO `passanger` (`pno`, `p_name`, `p_age`, `p_gender`, `seat_no`, `ticket_no`) VALUES
-(1, 'Ajay Rathod', 21, 'm', 0, 1),
-(2, 'Sujil Ahire', 23, 'm', 0, 2),
-(3, 'Prax Nande', 7, 'm', 0, 2),
-(4, 'Sujil Ahire', 23, 'm', 0, 3),
-(5, 'Prax Nande', 9, 'm', 0, 3),
-(6, 'Sujil Ahire', 22, 'm', 0, 4),
-(7, 'Prax Nande', 9, 'm', 0, 4),
-(8, 'ashu', 20, 'm', 0, 5),
-(9, 'ashu', 82, 'm', 0, 6),
-(10, 'ashu', 52, 'm', 0, 7),
-(11, 'ashu', 56, 'm', 0, 8),
-(12, 'ashu', 80, 'm', 0, 9),
-(13, 'ashu', 30, 'm', 0, 10),
-(14, 'ashu', 50, 'm', 0, 11),
-(15, 'ashu', 42, 'm', 0, 12),
-(16, 'ashu', 22, 'm', 0, 13),
-(17, 'ashu', 12, 'm', 0, 14),
-(18, 'ashu', 56, 'm', 0, 15),
-(19, 'ashu', 26, 'm', 0, 16),
-(20, 'ashu', 56, 'm', 0, 17),
-(21, 'ashu', 63, 'm', 0, 18),
-(22, 'ashu', 23, 'm', 0, 19),
-(23, 'ashu', 20, 'm', 0, 20),
-(24, 'anjali', 50, 'm', 0, 20),
-(25, 'Ashutosh', 20, 'm', 0, 21);
+(1, 'randheer', 22 , 'm', 0, 21);
 
 -- --------------------------------------------------------
 
@@ -374,7 +350,7 @@ CREATE TABLE `user` (
 
 INSERT INTO `user` (`username`, `password`, `first_name`, `middle_name`, `last_name`, `gender`, `date_of_birth`, `email`, `mobile_number`, `security_question`, `security_answare`) VALUES
 ('aks143', '123', 'Akshay', '', 'Rathod', 'M', '2018-06-26', 'aks143@gmail.com', 9922032033, '1', '13123'),
-('ashu', 'ashu', 'ashutosh', 'devkant', 'tiwari', 'M', '2004-06-11', 'ashu@gmail.com', 9096452696, '2', 'flipper');
+('randheer', 'randheer', 'Randheer', 'ashu', 'Vishwakarma', 'M', '2004-06-11', 'randheer6391@gmail.com', 6391553660, '2', 'flipper');
 
 --
 -- Indexes for dumped tables

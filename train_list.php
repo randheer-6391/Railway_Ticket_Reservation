@@ -8,8 +8,8 @@
 
     // checked whther user login or logout
     if(!isset($_SESSION["uname"])){
-        $uname = $_SESSION["uname"];
             header("location: ./index.php?logout=1");
+            exit();
     }
     
     include("header2.php");
@@ -20,13 +20,16 @@
     $class = ucwords($_POST['class']);
     $date = ucwords($_POST['date']);
     
-    // query for fetching data related to source and destination 
+    // query for fetching data related to source and destination using prepared statements
     $sql = "select t.train_no,t.train_name,s.source,s.arrival_time,s.destination,
             s.depart_time,s.duration,t.seat_avail,t.class,s.station_no,s.fare from train t,station s 
-            where s.source = '$src' and s.destination = '$dest' and 
+            where s.source = ? and s.destination = ? and 
             s.train_no = t.train_no";
-
-    $result = $conn->query($sql);
+    
+    $stmt = $conn->prepare($sql);
+    $stmt->bind_param("ss", $src, $dest);
+    $stmt->execute();
+    $result = $stmt->get_result();
 
  ?>
 

@@ -22,14 +22,9 @@
             echo "<script> console.write('your are logged out'); </script>";
     }
 
-    //check whether user login or not
-    if(isset($_SESSION["uname"])){
-        $uname = $_SESSION["uname"];
-            include("header2.php");
-    }
-    else{
-            include("header.html");
-    }
+    // Redirect to modern dashboard
+    header("Location: modern_dashboard.php");
+    exit();
 
  ?>
 
@@ -175,9 +170,7 @@
                             <div class="input-group">
                                 <input type="date" name="date" class="form-control hvr-shadow" placeholder="" required>
                                 <div class="input-group-append">
-                                    <span class="input-group-text text-dark ">
-                                           <img src="asset/img/logo/cal.png" width="20" height="20">
-                                    </span>
+                                
                                 </div>
                             </div> <!-- group3 ends-->
                             <br>

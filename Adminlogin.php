@@ -9,16 +9,44 @@
         $uname = $_POST['username'];
         $pass = $_POST['password'];
 
-        // query for checked admin username and password available or not in admin table
-        $sql="select *from admin where username = '$uname' AND password = '$pass'";
-        $result = $conn->query($sql);
+        // Use prepared statement to prevent SQL injection
+        $stmt = $conn->prepare("SELECT * FROM admin WHERE username = ?");
+        $stmt->bind_param("s", $uname);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        
         if($result->num_rows > 0){
-            $_SESSION["adminuname"] = $uname;
-           header("location: admin_home.php");
-
-        }
-        else{
-            $er_invalid = "invalid username & password";
+            $admin = $result->fetch_assoc();
+            
+            // Check if password is hashed or plain text
+            if(str_starts_with($admin['password'], '$2y$')) {
+                // Hashed password
+                if(password_verify($pass, $admin['password'])) {
+                    $_SESSION["adminuname"] = $uname;
+                    header("location: admin_home.php");
+                    exit;
+                } else {
+                    $er_invalid = "Invalid username or password";
+                }
+            } else {
+                // Plain text password (for backward compatibility)
+                if($pass === $admin['password']) {
+                    $_SESSION["adminuname"] = $uname;
+                    
+                    // Update to hashed password for security
+                    $hashed_pass = password_hash($pass, PASSWORD_BCRYPT);
+                    $update_stmt = $conn->prepare("UPDATE admin SET password = ? WHERE username = ?");
+                    $update_stmt->bind_param("ss", $hashed_pass, $uname);
+                    $update_stmt->execute();
+                    
+                    header("location: admin_home.php");
+                    exit;
+                } else {
+                    $er_invalid = "Invalid username or password";
+                }
+            }
+        } else {
+            $er_invalid = "Invalid username or password";
         }
     }
 

@@ -147,8 +147,8 @@
 
     <div class="row wd bg-black text-light text-center p-3">
         <div class="col-12">
-            Copyright &copy; 2020 | All rights reserved <br>
-            Developed by Ashutosh Tiwari
+            Copyright &copy; 2026 | All rights reserved <br>
+            Developed by Randheer Vishwakarma
         </div>
     </div>
 </body>

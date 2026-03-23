@@ -146,8 +146,8 @@
     <div class="col-sm-5">
       <p>Contact us and we'll get back to you within 24 hours.</p>
       <p><span class="fa fa-map-marker"></span> Mubmai, India</p>
-      <p><span class="fa fa-phone"></span> +91 9096452696</p>
-      <p><span class="fa fa-envelope"></span> ashutoshtiwari110504@gmail.com</p>
+      <p><span class="fa fa-phone"></span> +91 6391553660</p>
+      <p><span class="fa fa-envelope"></span> randheer6391@gmail.com</p>
     </div>
     <!-- on submitting of this form check the validation by calling to contactvalid(); -->
     <form action="" method="post" name="conForm" onsubmit="return(contactvalid());" class="col-sm-7 slideanim">

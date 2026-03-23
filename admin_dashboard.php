@@ -91,32 +91,32 @@
 			
 			
 			.row{
-				/*background: black;*/
+				/*background: transparent;*/
 				/*display: inline-flex;*/
 			}
 			.col1{
-				background-image: linear-gradient(to right, red , orange);
+				background-image: linear-gradient(to #6efcfc, #6efcfc);
 				height: 100px;
 				/*width: 300px;*/
 				margin-left: 0px;
 				border-radius: 5px;
 			}
 			.col2{
-				background-image: linear-gradient(to right, green , orange);
+				background-image: linear-gradient(to right, #6efcfc , #6efcfc);
 				height: 100px;
 				/*width: 300px;*/
 				border-radius: 5px;
 				margin-left: 0px;
 			}
 			.col3{
-				background-image: linear-gradient(to right, blue , orange);
+				background-image: linear-gradient(to right, #6efcfc , #6efcfc);
 				height: 100px;
 				/*width: 60px;*/
 				margin-left: 0px;
 				border-radius: 5px;
 			}
 			.col4{
-				background-image: linear-gradient(to left, blue , orange);
+				background-image: linear-gradient(to left, #6efcfc , #6efcfc);
 				height: 100px;
 				/*width: 00px;*/
 				margin-left: 0px;
@@ -215,7 +215,7 @@
 
 <!--	<div class="footer">
 		<div class="foinfo">
-			<p style="font-size: 18px">Copyright© 2019. All Rights Reserved | Design by Bappa_Developers
+			<p style="font-size: 18px">Copyright© 2026. All Rights Reserved | Design by  randheer_Developers
 			</p>
 			<p style="font-size: 22px;color: dodgerblue">Cyberworld.com</p>
 
