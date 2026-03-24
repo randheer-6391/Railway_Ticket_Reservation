@@ -1,11 +1,28 @@
 <?php
 
+function read_env($key, $default = null) {
+    $value = getenv($key);
+    if ($value !== false && $value !== '') {
+        return $value;
+    }
+
+    if (isset($_ENV[$key]) && $_ENV[$key] !== '') {
+        return $_ENV[$key];
+    }
+
+    if (isset($_SERVER[$key]) && $_SERVER[$key] !== '') {
+        return $_SERVER[$key];
+    }
+
+    return $default;
+}
+
 // Use deployment env vars on Vercel, with local defaults for XAMPP/dev.
-$servername = getenv('MYSQLHOST') ?: getenv('DB_HOST') ?: 'localhost';
-$username = getenv('MYSQLUSER') ?: getenv('DB_USER') ?: 'root';
-$password = getenv('MYSQLPASSWORD') ?: getenv('DB_PASSWORD') ?: '';
-$dbname = getenv('MYSQLDATABASE') ?: getenv('DB_NAME') ?: 'traindb';
-$port = (int) (getenv('MYSQLPORT') ?: getenv('DB_PORT') ?: 3306);
+$servername = read_env('MYSQLHOST', read_env('DB_HOST', 'localhost'));
+$username = read_env('MYSQLUSER', read_env('DB_USER', 'root'));
+$password = read_env('MYSQLPASSWORD', read_env('DB_PASSWORD', ''));
+$dbname = read_env('MYSQLDATABASE', read_env('DB_NAME', 'traindb'));
+$port = (int) read_env('MYSQLPORT', read_env('DB_PORT', 3306));
 
 $conn = @new mysqli($servername, $username, $password, $dbname, $port);
 
