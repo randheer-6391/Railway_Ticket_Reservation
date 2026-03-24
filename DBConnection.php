@@ -1,5 +1,44 @@
 <?php
 
+function load_env_file($path) {
+    if (!is_file($path) || !is_readable($path)) {
+        return;
+    }
+
+    $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    if ($lines === false) {
+        return;
+    }
+
+    foreach ($lines as $line) {
+        $line = trim($line);
+
+        if ($line === '' || $line[0] === '#') {
+            continue;
+        }
+
+        $parts = explode('=', $line, 2);
+        if (count($parts) !== 2) {
+            continue;
+        }
+
+        $key = trim($parts[0]);
+        $value = trim($parts[1]);
+
+        if ($key === '') {
+            continue;
+        }
+
+        $value = trim($value, "\"'");
+
+        if (getenv($key) === false || getenv($key) === '') {
+            putenv($key . '=' . $value);
+            $_ENV[$key] = $value;
+            $_SERVER[$key] = $value;
+        }
+    }
+}
+
 function read_env($key, $default = null) {
     $value = getenv($key);
     if ($value !== false && $value !== '') {
@@ -16,6 +55,9 @@ function read_env($key, $default = null) {
 
     return $default;
 }
+
+load_env_file(__DIR__ . DIRECTORY_SEPARATOR . '.env.vercel');
+load_env_file(__DIR__ . DIRECTORY_SEPARATOR . '.env.local');
 
 // Use deployment env vars on Vercel, with local defaults for XAMPP/dev.
 $servername = read_env('MYSQLHOST', read_env('DB_HOST', 'localhost'));
