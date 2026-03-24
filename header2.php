@@ -3,21 +3,14 @@
     //header which has logout btn and also have username who have been currently login
     // session_start();
 
-    include('DBConnection.php');
+    include('JsonStorage.php');
 
     $uname = $_SESSION['uname'];
-    //take data of user who currently login from the user table
-    $sql = "select * from user where username = '$uname'";
-    $result = $conn->query($sql);
+    $user = json_find_user($uname);
+    $name = $uname;
 
-    if($result->num_rows > 0){
-        while ($row = $result->fetch_assoc()) {
-            //taking first & last name of user
-            $name = $row["first_name"]." ".$row["last_name"];
-        }
-    }
-    else{
-        echo $conn->error;
+    if ($user) {
+        $name = trim($user["first_name"] . " " . $user["last_name"]);
     }
 
  ?>

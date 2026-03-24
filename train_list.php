@@ -3,7 +3,7 @@
     // this page showing train-list to user on there entered inputs
     session_start();
 
-    include('DBConnection.php');
+    include('JsonStorage.php');
     include('Details.php');
 
     // checked whther user login or logout
@@ -15,21 +15,12 @@
     include("header2.php");
     
     //taking this data from index page and also from same page    
-    $src = ucwords($_POST['src']);
-    $dest = ucwords($_POST['dest']);
-    $class = ucwords($_POST['class']);
-    $date = ucwords($_POST['date']);
-    
-    // query for fetching data related to source and destination using prepared statements
-    $sql = "select t.train_no,t.train_name,s.source,s.arrival_time,s.destination,
-            s.depart_time,s.duration,t.seat_avail,t.class,s.station_no,s.fare from train t,station s 
-            where s.source = ? and s.destination = ? and 
-            s.train_no = t.train_no";
-    
-    $stmt = $conn->prepare($sql);
-    $stmt->bind_param("ss", $src, $dest);
-    $stmt->execute();
-    $result = $stmt->get_result();
+    $src = isset($_POST['src']) ? ucwords(trim($_POST['src'])) : '';
+    $dest = isset($_POST['dest']) ? ucwords(trim($_POST['dest'])) : '';
+    $class = isset($_POST['class']) ? strtoupper(trim($_POST['class'])) : 'ALL';
+    $date = isset($_POST['date']) ? trim($_POST['date']) : '';
+
+    $routes = json_find_routes($src, $dest, $class);
 
  ?>
 
@@ -202,19 +193,18 @@
        <!-- list of trains -->
        <?php 
 
-            if($result->num_rows > 0){
-                while($data = $result->fetch_assoc()){
+            if(!empty($routes)){
+                foreach($routes as $data){
 
         ?>
        <div class="card mb-2">
-                <form action="./psg_details.php" method="post" class="row">
+                <div class="row">
                     <div class="col-12 col-md-3 pt-4 pl-5 hvr-shadow">
                         <h6>
                             <img src="asset/img/logo/rail_icon.png" width="25">
                             <span><?php echo ucwords($data["train_name"]); ?></span>&nbsp;<span>(<?php echo ucwords($data["train_no"]); ?>)</span>
                         </h6>
                         <!-- send station number -->
-                        <input type="hidden" name="station_no" value="<?php echo ucwords($data["station_no"]); ?>">
                         <h6 class="text-bold">
                             <?php echo ucwords($data["source"]); ?>&nbsp;<i class="fa fa-arrow-circle-right"></i>&nbsp;<?php echo ucwords($data["destination"]); ?>
                         </h6>
@@ -225,18 +215,15 @@
                            <div class="col-2 offset-3">
                                <img src="asset/img/logo/depar.png" width="30"><br><br>
                                <span class="font-light"><?php echo $data["depart_time"]; ?></span>
-                               <input type="hidden" name="dep_time" value="<?php echo $data['depart_time']; ?>">
                            </div>
                            <div class="col-2">
                                <img src="asset/img/logo/arrive.png" width="30"><br><br>
                                <span class="font-light"><?php echo $data["arrival_time"]; ?></span>
-                               <input type="hidden" name="arr_time" value="<?php echo $data['arrival_time']; ?>">
                            </div>
 
                            <div class="col-2">
                                <img src="asset/img/logo/time.png" width="30"><br><br>
                                <span class="font-light">&nbsp;&nbsp;<?php echo $data["duration"]; ?></span>
-                               <input type="hidden" name="duration" value="<?php echo $data['duration']; ?>">
 
                            </div>
 
@@ -246,16 +233,6 @@
                             ?></span>
                           
 
-
-
-                               <!-- send hidden fields to next page (psg_details.php-->
-                               <input type="hidden" name="src" value="<?php echo $src; ?>">
-                               <input type="hidden" name="dest" value="<?php echo $dest; ?>">
-                               <input type="hidden" name="class" value="<?php echo $class; ?>">
-                               <input type="hidden" name="date" value="<?php echo $date; ?>">
-                               <input type="hidden" name="train_name" value="<?php echo $data["train_name"]; ?>">
-                               <input type="hidden" name="train_no" value="<?php echo $data["train_no"]; ?>">
-                               <input type="hidden" name="fare" value="<?php echo $data["fare"]; ?>">
 
 
                            </div>
@@ -268,8 +245,8 @@
                             // this is checked that seat is available or not for showing train if seat not available it disable the btn (else part)
                             $avail=$data["seat_avail"];
                             if ($avail > 0) { ?>
-                           
-                                <input type="submit" value="Book Now" name="book" class="btn btn-blue text-light hvr-shadow"><!-- Book Now</button> -->
+                                <button type="button" class="btn btn-blue text-light hvr-shadow" disabled>Search Demo</button>
+                                <div class="small text-muted mt-2">Booking will be added after the JSON migration is expanded.</div>
 
                        <?php } else{ ?>
                            
@@ -282,17 +259,17 @@
 
 
                     </div>               
-                </form>
+                </div>
         </div> <!-- card ends -->
 
 
   <!-- php code end of taking data from db -->
     <?php 
-                } //end of while
+                } //end of foreach
 
             } //end of if
             else{
-                echo "<script> alert('No Trains Available For Now'); </script>";
+                echo "<div class='alert alert-warning'>No trains found for this route in the JSON demo dataset.</div>";
             }
 
             // stored this values into reservation class

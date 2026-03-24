@@ -1,0 +1,28 @@
+[
+  {
+    "username": "aks143",
+    "password": "123",
+    "first_name": "Akshay",
+    "middle_name": "",
+    "last_name": "Rathod",
+    "gender": "M",
+    "date_of_birth": "2018-06-26",
+    "email": "aks143@gmail.com",
+    "mobile_number": "9922032033",
+    "security_question": "1",
+    "security_answare": "13123"
+  },
+  {
+    "username": "randheer",
+    "password": "randheer",
+    "first_name": "Randheer",
+    "middle_name": "ashu",
+    "last_name": "Vishwakarma",
+    "gender": "M",
+    "date_of_birth": "2004-06-11",
+    "email": "randheer6391@gmail.com",
+    "mobile_number": "6391553660",
+    "security_question": "2",
+    "security_answare": "flipper"
+  }
+]

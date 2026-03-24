@@ -1,5 +1,5 @@
 <?php 
-include('DBConnection.php'); 
+include('JsonStorage.php'); 
 session_start();
 
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
@@ -24,26 +24,26 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['register'])) {
     }
 
     if (empty($field_errors)) {
-
-        $stmt = $conn->prepare("SELECT * FROM user WHERE username = ?");
-        $stmt->bind_param("s", $uname);
-        $stmt->execute();
-        $result = $stmt->get_result();
-
-        if ($result->num_rows > 0) {
+        if (json_find_user($uname)) {
             $field_errors['username'] = "Username already exists.";
         } else {
-
             $hashed_pass = password_hash($pass1, PASSWORD_BCRYPT);
             $hashed_secans = password_hash($secans, PASSWORD_BCRYPT);
+            $newUser = [
+                'username' => $uname,
+                'password' => $hashed_pass,
+                'first_name' => $fname,
+                'middle_name' => $mname,
+                'last_name' => $lname,
+                'gender' => $gender,
+                'date_of_birth' => $dob,
+                'email' => $email,
+                'mobile_number' => $phno,
+                'security_question' => $secque,
+                'security_answare' => $hashed_secans
+            ];
 
-            $stmt = $conn->prepare("INSERT INTO user 
-                (username,password,first_name,middle_name,last_name,gender,date_of_birth,email,mobile_number,security_question,security_answare)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?)");
-
-            $stmt->bind_param("sssssssssss",$uname,$hashed_pass,$fname,$mname,$lname,$gender,$dob,$email,$phno,$secque,$hashed_secans);
-
-            if ($stmt->execute()) {
+            if (json_create_user($newUser)) {
                 $success_message = "Registration successful! You can now login.";
             } else {
                 $field_errors['general'] = "Registration failed.";

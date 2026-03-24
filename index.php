@@ -1,7 +1,6 @@
 <?php 
     session_start();
     include('Details.php');
-    include('DBConnection.php'); 
 
     // this session is set in pnrstatus page because of reupdating data 
     // and make it unset here so next time new data will update in pnrstatus page
@@ -21,10 +20,6 @@
     else if (isset($_GET['logout']) && $_GET['logout'] == 1) {
             echo "<script> console.write('your are logged out'); </script>";
     }
-
-    // Redirect to modern dashboard
-    header("Location: modern_dashboard.php");
-    exit();
 
  ?>
 

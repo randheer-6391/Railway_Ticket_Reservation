@@ -1,27 +1,18 @@
 <?php 
 session_start();
-include('DBConnection.php');
+include('JsonStorage.php');
 
 if(isset($_POST['logbtn'])) {
 
-    $uname = $_POST['username'];
+    $uname = trim($_POST['username']);
     $pass  = $_POST['password'];
 
-    $stmt = $conn->prepare("SELECT * FROM user WHERE username = ?");
-    $stmt->bind_param("s", $uname);
-    $stmt->execute();
-    $result = $stmt->get_result();
+    $user = json_find_user($uname);
 
-    if($result->num_rows > 0){
-        $user = $result->fetch_assoc();
-
-        if(password_verify($pass, $user['password'])) {
-            $_SESSION["uname"] = $uname;
-            header("location: index.php?success=1");
-            exit;
-        } else {
-            $er_invalid = "Invalid username or password";
-        }
+    if ($user && json_verify_password($user, $pass)) {
+        $_SESSION["uname"] = $user['username'];
+        header("location: index.php?success=1");
+        exit;
     } else {
         $er_invalid = "Invalid username or password";
     }
